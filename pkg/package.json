@@ -1,0 +1,15 @@
+{
+  "name": "gnuplot",
+  "type": "module",
+  "version": "0.1.0",
+  "files": [
+    "gnuplot_bg.wasm",
+    "gnuplot.js",
+    "gnuplot.d.ts"
+  ],
+  "main": "gnuplot.js",
+  "types": "gnuplot.d.ts",
+  "sideEffects": [
+    "./snippets/*"
+  ]
+}

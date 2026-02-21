@@ -23,6 +23,8 @@ export default class Tenpla {
             dots, camera
         );
 
+        console.log(screen_dots)
+
 
         this.ctx.fillStyle = "#000";
 
@@ -59,6 +61,7 @@ class TenplaService {
             camera.x,//
             camera.y,//
             camera.z,//
+            camera.focal_length,//
         );
         return screen_flatten_dots;
     }
@@ -92,6 +95,6 @@ interface ScreenDot {
  *  Ex) { yaw: Math.PI * (1 / 2), pitch: ... }
  */
 interface Camera {
-    yaw: number, pitch: number,
+    yaw: number, pitch: number, focal_length: number,
     x: number, y: number, z: number
 }

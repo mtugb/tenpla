@@ -14,7 +14,7 @@ onload = async () => {
     }
 
     // カメラを原点、角度0
-    const camera = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 };
+    const camera = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, focal_length: -2000 };
 
     tenpla.plot(testDots, camera);
 }

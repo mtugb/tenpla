@@ -32,6 +32,7 @@ pub fn to_screen(
     camera_x: f32,
     camera_y: f32,
     camera_z: f32,
+    focal_length: f32,
 ) -> Vec<f32> {
     // 入力については：-PI<yaw<PI, -PI/2<pitch<PI/2
     if yaw.abs() > PI || pitch.abs() > PI / 2.0 {
@@ -66,7 +67,7 @@ pub fn to_screen(
         .axis_iter(Axis(0))
         .filter(|row| row[1] > 0.1) // カメラに近すぎるものは除外
         .for_each(|row| {
-            let focal_length: f32 = 500.0;
+            // let focal_length: f32 = 500.0;
             let distance = row[1];
             let magnification = focal_length / distance;
             screen_dots_flatten.push(row[0] * magnification); // right
