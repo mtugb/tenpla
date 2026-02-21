@@ -11,36 +11,48 @@ fn cross(a: &[f32], b: &[f32]) -> [f32; 3] {
     ]
 }
 
+const VERY_SMALL: f32 = 1e-4;
 fn normalize(x: [f32; 3]) -> [f32; 3] {
     let norm = (x[0].powi(2) + x[1].powi(2) + x[2].powi(2)).sqrt();
-    if norm < f32::EPSILON {
+    if norm < VERY_SMALL {
         return [0.0, 0.0, 0.0];
     }
     [x[0] / norm, x[1] / norm, x[2] / norm]
 }
 
 fn nearby_zero(x: f32) -> bool {
-    x.abs() < f32::EPSILON
+    x.abs() < VERY_SMALL
+}
+
+fn nearby_eq(a: f32, b: f32) -> bool {
+    (a - b).abs() < VERY_SMALL
 }
 
 // JavaScriptから呼び出せるように公開
 #[wasm_bindgen]
 pub fn to_screen(
     mut dots: Vec<f32>,
-    mut yaw: f32,
-    mut pitch: f32,
+    yaw: f32,
+    pitch: f32,
     camera_x: f32,
     camera_y: f32,
     camera_z: f32,
     focal_length: f32,
-) -> Vec<f32> {
+) -> Result<Vec<f32>, JsValue> {
     // 入力については：-PI<yaw<PI, -PI/2<pitch<PI/2
-    if yaw.abs() > PI || pitch.abs() > PI / 2.0 {
-        panic!();
+    // yaw = pitch = 0 のとき、ｙ軸（foward）方向
+    if yaw.abs() > PI {
+        return Err(JsValue::from_str(&format!(
+            "yaw 範囲エラー({})",
+            yaw.round()
+        )));
     }
-    // 初期値(fowardを向かせる)のために調整
-    yaw += PI / 2.0;
-    pitch += PI / 2.0;
+    if pitch.abs() > PI / 2.0 {
+        return Err(JsValue::from_str(&format!(
+            "pitch 範囲エラー({})",
+            pitch.round()
+        )));
+    }
     // 原点を除外
     dots = dots
         .windows(3)
@@ -53,12 +65,27 @@ pub fn to_screen(
     // 世界の鉛直上方向。外積の計算にこの後用いる。
     let world_z: [f32; 3] = [0.0, 0.0, 1.0];
     // カメラの３つの基底
-    let forward: [f32; 3] =
-        normalize([yaw.sin() * pitch.cos(), yaw.sin() * pitch.sin(), yaw.cos()]);
-    let right = normalize(cross(&forward, &world_z));
-    let up = normalize(cross(&forward, &right));
+    let forward: [f32; 3] = normalize([
+        pitch.cos() * yaw.sin(), //
+        pitch.cos() * yaw.cos(), //
+        pitch.sin(),             //
+    ]);
+    // fowardを用いるとz≒ 1で
+    // 条件分岐が起きるので、
+    // pitch=0のfowardを用いて外積
+    let right = normalize(cross(
+        &[
+            yaw.sin(), //
+            yaw.cos(), //
+            0.0,       //
+        ],
+        &world_z,
+    ));
+    // rightとfowardは常に90度であり、
+    // 重ならず常に外積が計算可能
+    let up = normalize(cross(&right, &forward));
     // 基底変換のための表現行列
-    let f = arr2(&[right, forward, up]);
+    let f = arr2(&[right, forward, up]).t().to_owned();
     // 基底変換後の行列
     let converted = dot_sets.dot(&f);
     // カメラより後ろの座標を除外 & zをつぶし、2Dにする。
@@ -67,14 +94,12 @@ pub fn to_screen(
         .axis_iter(Axis(0))
         .filter(|row| row[1] > 0.1) // カメラに近すぎるものは除外
         .for_each(|row| {
-            // let focal_length: f32 = 500.0;
             let distance = row[1];
             let magnification = focal_length / distance;
             screen_dots_flatten.push(row[0] * magnification); // right
             screen_dots_flatten.push(row[2] * magnification); // up
         });
-    // let result = Array2::from_shape_vec((screen_dots_flatten.len(), 2), screen_dots_flatten);
-    screen_dots_flatten
+    Ok(screen_dots_flatten)
 }
 
 #[cfg(test)]
@@ -85,7 +110,7 @@ mod tests {
     fn test_to_screen_verify() {
         // 正面(Y=50)から、少し右(X=5)・少し上(Z=5)にズラした点を置く
         let dots = vec![5.0, 50.0, 5.0];
-        let result = to_screen(dots, 0.0, 0.0, 0.0, 0.0, 0.0);
+        let result = to_screen(dots, 0.0, 0.0, 0.0, 0.0, 0.0, 500.0);
 
         panic!("ズレた結果を確認: {:?}", result);
     }

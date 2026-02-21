@@ -11,7 +11,7 @@ export default class Tenpla {
         this.ctx = canvas.getContext("2d")!;
     }
     /** plot dots */
-    async plot(dots: Float32Array, camera: Camera) {
+    plot(dots: Float32Array, camera: Camera) {
         this.ctx.save();
         this.ctx.clearRect(
             0, 0, // 
@@ -23,7 +23,7 @@ export default class Tenpla {
             dots, camera
         );
 
-        console.log(screen_dots)
+        // console.log(screen_dots)
 
 
         this.ctx.fillStyle = "#000";
